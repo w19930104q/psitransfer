@@ -13,7 +13,8 @@
 Simple open source self-hosted file sharing solution.
 It's an alternative to paid services like Dropbox, WeTransfer.
 
-* No accounts, no logins
+* Account system with login sessions, upload ownership, and role-based admin access
+* Private downloads by owner/administrator plus expiring, revocable controlled share links
 * Mobile friendly responsive interface
 * Supports many and very big files (Streams ftw)
 * Resumable up- and downloads ([tus.io](https://tus.io))
@@ -23,7 +24,8 @@ It's an alternative to paid services like Dropbox, WeTransfer.
 * Modal-style file preview
 * Requires Node >=7.4 or use `--harmony-async-await` flag
 * Password protected download list ([AES](https://en.wikipedia.org/wiki/Advanced_Encryption_Standard))
-* `/admin` Page lists bucket information, [Screenshot](https://raw.githubusercontent.com/psi-4ward/psitransfer/master/docs/PsiTransfer-Admin.png) (_disabled until you set `adminPass` config value_)
+* `/admin` opens the account administration console; the legacy password-gated bucket view is available through the admin API
+* `/console` account console for login/registration, uploads, my files, share links, and administration
 * Lightweight [Vue](https://vuejs.org) based frontend apps. Gzipped (on by default) less than 100k
 * Explicit named bucket IDs with query param `sid=<myBucketID>`
 
@@ -32,6 +34,19 @@ It's an alternative to paid services like Dropbox, WeTransfer.
 
 ![Screenshot](https://raw.githubusercontent.com/psi-4ward/psitransfer/master/docs/psitransfer.gif)
 
+
+## Accounts and controlled sharing
+
+Set `PSITRANSFER_ADMIN_PASS` on first start to seed an administrator account, or
+register the first account when no administrator exists. Uploads require a
+session and files are attributed to the uploader. Owners and administrators can
+download directly; other users receive a random `/s/<token>` controlled link
+that can expire and be revoked. Login failures are rate-limited and lock the
+username after five attempts.
+
+The account console is at `/console` (and `/admin`). The API, configuration
+keys, and the 1000-user authentication benchmark are documented in
+[docs/account-system.md](docs/account-system.md).
 
 ## Quickstart
 

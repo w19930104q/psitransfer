@@ -1,4 +1,5 @@
 import Vue from 'vue';
+import { getToken } from '../../common/auth';
 
 export default {
   namespaced: true,
@@ -22,7 +23,9 @@ export default {
       return new Promise((resolve, reject) => {
         const xhr = new XMLHttpRequest();
         xhr.open('GET', 'config.json');
-        state.uploadPass && xhr.setRequestHeader('x-passwd', state.uploadPass);
+        const token = getToken();
+        if (token) xhr.setRequestHeader('Authorization', `Bearer ${ token }`);
+        if (state.uploadPass) xhr.setRequestHeader('x-passwd', state.uploadPass);
         xhr.onload = () => {
           if(xhr.status === 200) {
             try {

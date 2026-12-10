@@ -1,0 +1,185 @@
+doctype html
+html(lang='zh-CN')
+  head
+    meta(charset='utf-8')
+    meta(name='viewport', content='width=device-width, initial-scale=1')
+    meta(name='robots', content='noindex,nofollow')
+    title PsiTransfer 账号与文件控制台
+    link(rel='icon', href=baseUrl + 'assets/favicon.ico', type='image/x-icon')
+    link(rel='stylesheet', href=baseUrl + 'assets/styles.css')
+    style.
+      body { background: #f5f7fb; }
+      .console-shell { max-width: 1180px; margin: 0 auto; padding: 24px 16px 64px; }
+      .console-header { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:20px; }
+      .console-header h1 { margin:0; font-size:28px; }
+      .console-header .subtitle { color:#667085; margin-top:4px; }
+      .card { background:#fff; border:1px solid #e4e7ec; border-radius:12px; padding:20px; margin-bottom:18px; box-shadow:0 1px 2px rgba(16,24,40,.04); }
+      .auth-card { max-width:420px; margin: 48px auto; }
+      .tabs { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:18px; }
+      .tab-btn { border:1px solid #d0d5dd; background:#fff; color:#344054; border-radius:8px; padding:8px 14px; cursor:pointer; }
+      .tab-btn.active { background:#1d70d6; border-color:#1d70d6; color:#fff; }
+      .form-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+      .form-grid .full { grid-column:1/-1; }
+      label.field { display:block; font-size:13px; color:#475467; font-weight:600; margin-bottom:6px; }
+      .field input, .field select { width:100%; height:40px; border:1px solid #d0d5dd; border-radius:8px; padding:0 12px; }
+      .btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; border-radius:8px; padding:8px 14px; border:1px solid transparent; cursor:pointer; text-decoration:none; font-size:14px; }
+      .btn-primary { background:#1d70d6; color:#fff; }
+      .btn-secondary { background:#fff; border-color:#d0d5dd; color:#344054; }
+      .btn-danger { background:#d92d20; color:#fff; }
+      .btn-sm { padding:5px 9px; font-size:12px; }
+      .btn[disabled] { opacity:.55; cursor:not-allowed; }
+      .alert { border-radius:8px; padding:10px 12px; margin:12px 0; font-size:14px; }
+      .alert-error { background:#fee4e2; color:#b42318; border:1px solid #fecdca; }
+      .alert-success { background:#ecfdf3; color:#027a48; border:1px solid #abefc6; }
+      .muted { color:#667085; }
+      .mono { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12px; word-break:break-all; }
+      .table-wrap { overflow-x:auto; }
+      table.console-table { width:100%; border-collapse:collapse; font-size:13px; }
+      .console-table th { text-align:left; color:#667085; font-weight:600; padding:10px 8px; border-bottom:1px solid #e4e7ec; white-space:nowrap; }
+      .console-table td { padding:10px 8px; border-bottom:1px solid #eef2f6; vertical-align:top; }
+      .console-table tr:hover td { background:#f8fafc; }
+      .row-actions { display:flex; gap:6px; flex-wrap:wrap; }
+      .badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:12px; font-weight:600; }
+      .badge-admin { background:#fffaeb; color:#b54708; border:1px solid #fedf89; }
+      .badge-user { background:#eff8ff; color:#175cd3; border:1px solid #b2ddff; }
+      .badge-disabled { background:#f2f4f7; color:#475467; border:1px solid #d0d5dd; }
+      .progress { height:8px; background:#e4e7ec; border-radius:999px; overflow:hidden; margin-top:6px; }
+      .progress-bar { height:100%; background:#12b76a; width:0; transition:width .15s; }
+      .hidden { display:none !important; }
+      .share-box { margin-top:8px; padding:10px; background:#f8fafc; border:1px solid #e4e7ec; border-radius:8px; }
+      @media (max-width:720px) { .form-grid { grid-template-columns:1fr; } .console-header { align-items:flex-start; flex-direction:column; } }
+  body(data-base=baseUrl)
+    .console-shell
+      .console-header
+        div
+          h1 PsiTransfer 受控文件控制台
+          div.subtitle 登录后上传；文件归属上传者；默认仅上传者和管理员可下载。
+        div#userBar
+      section#authView.card.auth-card
+        .tabs
+          button.tab-btn.active(data-auth-tab='login', type='button') 登录
+          button.tab-btn(data-auth-tab='register', type='button') 注册
+        div#authMessage
+        form#loginForm
+          .form-grid
+            .full
+              label.field(for='loginUsername') 用户名
+              input#loginUsername(name='username' autocomplete='username' required)
+            .full
+              label.field(for='loginPassword') 密码
+              input#loginPassword(name='password' type='password' autocomplete='current-password' required)
+            .full
+              button.btn.btn-primary(type='submit') 登录
+          p.muted.small 连续失败 5 次后，该用户名会锁定 15 分钟。
+        form#registerForm.hidden
+          .form-grid
+            .full
+              label.field(for='registerUsername') 用户名（3-64 位）
+              input#registerUsername(name='username' autocomplete='username' required minlength='3' maxlength='64')
+            .full
+              label.field(for='registerDisplayName') 显示名称（可选）
+              input#registerDisplayName(name='displayName' maxlength='100')
+            .full
+              label.field(for='registerPassword') 密码（至少 6 位）
+              input#registerPassword(name='password' type='password' autocomplete='new-password' required minlength='6' maxlength='128')
+            .full
+              button.btn.btn-primary(type='submit') 创建账号并登录
+          p.muted.small 首次启动且没有管理员时，第一个注册账号会成为管理员。
+      main#appView.hidden
+        .tabs
+          button.tab-btn.active(data-tab='files', type='button') 我的文件与上传
+          button.tab-btn(data-tab='shares', type='button') 我的分享
+          button.tab-btn.admin-only.hidden(data-tab='adminFiles', type='button') 全部文件
+          button.tab-btn.admin-only.hidden(data-tab='users', type='button') 用户管理
+        section#tab-files.tab-panel
+          .card
+            h3 上传文件
+            .form-grid
+              .full
+                label.field(for='fileInput') 选择一个或多个文件
+                input#fileInput(type='file' multiple)
+              div
+                label.field(for='retentionSelect') 保留期限
+                select#retentionSelect
+              div
+                label.field(for='shareTtlSelect') 新分享链接有效期
+                select#shareTtlSelect
+                  option value='3600' 1 小时
+                  option value='86400' 1 天
+                  option value='604800' selected 7 天
+                  option value='2592000' 30 天
+              .full
+                button#uploadBtn.btn.btn-primary(type='button') 开始上传
+                span#uploadStatus.muted
+            div#uploadProgress
+          .card
+            h3 我的文件
+            div#filesMessage
+            .table-wrap
+              table.console-table
+                thead
+                  tr
+                    th 文件名
+                    th 大小
+                    th 上传时间
+                    th 有效期
+                    th 操作
+                tbody#myFilesBody
+        section#tab-shares.tab-panel.hidden
+          .card
+            h3 我创建的受控链接
+            p.muted 链接使用随机令牌；可设置过期时间，也可随时吊销。
+            div#sharesMessage
+            .table-wrap
+              table.console-table
+                thead
+                  tr
+                    th 链接
+                    th 范围
+                    th 过期时间
+                    th 下载次数
+                    th 状态
+                    th 操作
+                tbody#mySharesBody
+        section#tab-adminFiles.tab-panel.hidden
+          .card
+            h3 所有用户的文件
+            div#adminFilesMessage
+            .table-wrap
+              table.console-table
+                thead
+                  tr
+                    th 文件名
+                    th 上传者
+                    th 大小
+                    th 上传时间
+                    th 归属
+                    th 操作
+                tbody#adminFilesBody
+        section#tab-users.tab-panel.hidden
+          .card
+            h3 创建用户
+            form#createUserForm
+              .form-grid
+                input#newUsername(field='username' placeholder='用户名' required)
+                input#newDisplayName(field='displayName' placeholder='显示名称（可选）')
+                input#newPassword(field='password' type='password' placeholder='密码（至少 6 位）' required minlength='6')
+                select#newRole(field='role')
+                  option(value='user') 普通用户
+                  option(value='admin') 管理员
+                div.full
+                  button.btn.btn-primary(type='submit') 创建用户
+            div#usersMessage
+          .card
+            h3 账号列表
+            .table-wrap
+              table.console-table
+                thead
+                  tr
+                    th 用户
+                    th 角色
+                    th 状态
+                    th 创建时间
+                    th 操作
+                tbody#usersBody
+    script(src=baseUrl + 'assets/console.js')

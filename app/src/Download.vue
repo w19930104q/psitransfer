@@ -79,6 +79,7 @@
   import FileIcon from './common/FileIcon.vue';
   import Clipboard from './common/Clipboard.vue';
   import PreviewModal from './Download/PreviewModal.vue';
+  import { getToken } from './common/auth';
 
   import 'vue-awesome/icons/cloud-upload-alt';
   import 'vue-awesome/icons/exclamation-triangle';
@@ -118,7 +119,8 @@
         error: '',
         config: {},
         archiveToken: '',
-        preview: false
+      preview: false,
+      shareToken: new URLSearchParams(window.location.search).get('share') || ''
       }
     },
 
@@ -141,7 +143,7 @@
           return;
         }
         const aEl = document.createElement('a');
-        aEl.setAttribute('href', file.url);
+        aEl.setAttribute('href', this.fileUrl(file));
         aEl.setAttribute('download', file.metadata.name);
         aEl.style.display = 'none';
         document.body.appendChild(aEl);
@@ -156,10 +158,17 @@
           console.error('Archive token not found.');
           return;
         }
+        const shareQuery = this.shareToken ? `?share=${ encodeURIComponent(this.shareToken) }` : '';
         document.location.href = this.$root.baseURI
           + '/files/' + this.sid + '++'
-          + this.archiveToken + '.' + format;
+          + this.archiveToken + '.' + format + shareQuery;
         this.files.forEach(f => { f.downloaded = true; })
+      },
+
+      fileUrl(file) {
+        if (!this.shareToken) return file.url;
+        const separator = file.url.includes('?') ? '&' : '?';
+        return `${ file.url }${ separator }share=${ encodeURIComponent(this.shareToken) }`;
       },
 
       copied(file, $event) {
@@ -189,10 +198,14 @@
 
       fetchBucket() {
         const xhr = new XMLHttpRequest();
-        xhr.open('GET', this.sid + '.json');
+        const query = this.shareToken ? `?share=${ encodeURIComponent(this.shareToken) }` : '';
+        xhr.open('GET', `${ this.sid }.json${ query }`);
         if(this.password) {
           xhr.setRequestHeader('x-download-pass', this.password);
         }
+        if (this.shareToken) xhr.setRequestHeader('X-Share-Token', this.shareToken);
+        const token = getToken();
+        if (token) xhr.setRequestHeader('Authorization', `Bearer ${ token }`);
         xhr.onload = () => {
           if (xhr.status === 200) {
             try {
@@ -202,7 +215,8 @@
               this.files = data.items.map(f => {
                 return Object.assign(f, {
                   downloaded: false,
-                  previewType: getPreviewType(f, this.config.maxPreviewSize)
+                  previewType: getPreviewType(f, this.config.maxPreviewSize),
+                  url: this.fileUrl(f)
                 });
               });
               this.loading = false;

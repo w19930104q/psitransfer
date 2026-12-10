@@ -39,6 +39,14 @@ node app.js
 
 > Environment parameters always have the highest priority.
 
+## Accounts and permissions
+
+Account enforcement, login rate limits, sessions, controlled share links, and
+the JSON API are configured by the `accountsEnabled`, `allowRegistration`,
+`loginMaxFailures`, `loginLockout`, `sessionTtl`, `shareDefaultTtl`, and related
+keys in `config.js`. See [account-system.md](./account-system.md) for the full
+workflow and API examples.
+
 ## SSL
 
 It's recommended to use Nginx for SSL termination, see [nginx-ssl-example.conf](https://github.com/psi-4ward/psitransfer/blob/master/docs/nginx-ssl-example.conf).

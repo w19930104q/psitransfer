@@ -8,6 +8,7 @@ const { createHash } = require('node:crypto');
 
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'psitransfer-onetime-'));
 process.env.PSITRANSFER_UPLOAD_DIR = tmpDir;
+process.env.PSITRANSFER_ADMIN_PASS = 'test-admin-pass';
 
 const { test, before, after } = require('node:test');
 const assert = require('node:assert');
@@ -20,11 +21,16 @@ const PARALLEL = 10;
 
 let server;
 let port;
+let adminToken = '';
 
 function request(method, pathname, headers = {}, body = null) {
   return new Promise((resolve, reject) => {
+    const finalHeaders = { ...headers };
+    if (adminToken && !finalHeaders.Authorization) {
+      finalHeaders.Authorization = `Bearer ${adminToken}`;
+    }
     const req = http.request(
-      { hostname: '127.0.0.1', port, method, path: pathname, headers, agent: false },
+      { hostname: '127.0.0.1', port, method, path: pathname, headers: finalHeaders, agent: false },
       (res) => {
         const chunks = [];
         res.on('data', (c) => chunks.push(c));
@@ -71,6 +77,10 @@ before(async () => {
   server = http.createServer(app);
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   port = server.address().port;
+  const loginRes = await request('POST', '/api/auth/login', { 'Content-Type': 'application/json' },
+    JSON.stringify({ username: 'admin', password: 'test-admin-pass' }));
+  assert.strictEqual(loginRes.status, 200, loginRes.body.toString());
+  adminToken = JSON.parse(loginRes.body.toString()).token;
 });
 
 after(async () => {
@@ -127,7 +137,10 @@ test('archive download is refused while a one-time file is being downloaded', as
 
   // start a single file download and keep it open
   const pending = new Promise((resolve, reject) => {
-    const req = http.get({ hostname: '127.0.0.1', port, path: `/files/${ fids[0] }`, agent: false }, (res) => {
+    const req = http.get({
+      hostname: '127.0.0.1', port, path: `/files/${ fids[0] }`, agent: false,
+      headers: { Authorization: `Bearer ${ adminToken }` },
+    }, (res) => {
       res.pause();
       resolve({ req, res });
     });
@@ -149,7 +162,10 @@ test('aborted download releases the one-time file', async () => {
   const fid = await upload('onetimeabort', content);
 
   await new Promise((resolve, reject) => {
-    const req = http.get({ hostname: '127.0.0.1', port, path: `/files/${ fid }`, agent: false }, (res) => {
+    const req = http.get({
+      hostname: '127.0.0.1', port, path: `/files/${ fid }`, agent: false,
+      headers: { Authorization: `Bearer ${ adminToken }` },
+    }, (res) => {
       assert.strictEqual(res.statusCode, 200);
       res.once('data', () => {
         req.destroy();

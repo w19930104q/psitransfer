@@ -41,6 +41,29 @@ const config = {
   // to enable /admin page set your password like this:
   // "adminPass": "YourSecurePassword",
   "adminPass": false,
+  // Require an authenticated account for uploads and private downloads.
+  // Set PSITRANSFER_ACCOUNTS_ENABLED=false only for legacy single-user deployments.
+  "accountsEnabled": true,
+  // Account system. The first startup with adminPass seeds an admin account
+  // whose username is adminUsername. Without adminPass, the first registered
+  // account becomes the bootstrap administrator.
+  "adminUsername": "admin",
+  // Allow self-service registration after the bootstrap administrator exists.
+  // Administrators can always create accounts through /api/admin/users.
+  "allowRegistration": true,
+  // Login failure policy. Counts are rolling per username; the IP counter has
+  // a higher threshold to avoid locking shared NAT users.
+  "loginMaxFailures": 5,
+  "loginIpMaxFailures": 20,
+  "loginFailureWindow": 900, // seconds
+  "loginLockout": 900, // seconds
+  "sessionTtl": 43200, // 12 hours
+  "sessionCookieName": "psit_session",
+  "cookieSecure": false,
+  // Controlled share links default to 7 days and may be created with a
+  // shorter/longer TTL up to shareMaxTtl.
+  "shareDefaultTtl": 604800,
+  "shareMaxTtl": 31536000,
   // upload password, set to false to disable
   "uploadPass": false,
   // make the bucket-password field mandatory
@@ -77,10 +100,19 @@ if (process.env.NODE_ENV && fsp.existsSync(envConfFile)) {
 
 // Load config from ENV VARS
 let envName;
+const BOOLEAN_ENV_KEYS = new Set([
+  'accountsEnabled',
+  'allowRegistration',
+  'cookieSecure',
+  'requireBucketPassword',
+  'disableQrCode',
+]);
 for (let k in config) {
   envName = 'PSITRANSFER_' + k.replace(/([A-Z])/g, $1 => "_" + $1).toUpperCase();
   if (process.env[envName]) {
-    if (typeof config[k] === 'number') {
+    if (BOOLEAN_ENV_KEYS.has(k)) {
+      config[k] = /^(1|true|yes|on)$/i.test(process.env[envName]);
+    } else if (typeof config[k] === 'number') {
       config[k] = parseInt(process.env[envName], 10);
     } else if (Array.isArray(config[k])) {
       config[k] = process.env[envName].split(',');

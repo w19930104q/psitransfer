@@ -7,8 +7,9 @@ const http = require('node:http');
 
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'psitransfer-int-'));
 process.env.PSITRANSFER_UPLOAD_DIR = tmpDir;
+process.env.PSITRANSFER_ADMIN_PASS = 'test-admin-pass';
 
-const { test, after } = require('node:test');
+const { test, before, after } = require('node:test');
 const assert = require('node:assert');
 
 const tusMeta = require('../../lib/tusboy/tus-metadata');
@@ -19,13 +20,17 @@ const UUID = '00000000-0000-4000-8000-000000000001';
 
 function request(port, method, pathname, headers = {}, body = null) {
   return new Promise((resolve, reject) => {
+    const finalHeaders = { ...headers };
+    if (adminToken && !finalHeaders.Authorization) {
+      finalHeaders.Authorization = `Bearer ${adminToken}`;
+    }
     const req = http.request(
       {
         hostname: '127.0.0.1',
         port,
         method,
         path: pathname,
-        headers,
+        headers: finalHeaders,
       },
       (res) => {
         const chunks = [];
@@ -44,6 +49,23 @@ function request(port, method, pathname, headers = {}, body = null) {
     req.end();
   });
 }
+
+let adminToken = '';
+
+before(async () => {
+  const setupServer = http.createServer(app);
+  await new Promise((resolve) => setupServer.listen(0, '127.0.0.1', resolve));
+  const setupPort = setupServer.address().port;
+  try {
+    const loginRes = await request(setupPort, 'POST', '/api/auth/login', {
+      'Content-Type': 'application/json',
+    }, JSON.stringify({ username: 'admin', password: 'test-admin-pass' }));
+    assert.strictEqual(loginRes.status, 200, loginRes.body.toString());
+    adminToken = JSON.parse(loginRes.body.toString()).token;
+  } finally {
+    await new Promise((resolve) => setupServer.close(resolve));
+  }
+});
 
 after(() => {
   fs.rmSync(tmpDir, { recursive: true, force: true });

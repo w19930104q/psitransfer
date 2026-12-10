@@ -8,6 +8,7 @@ const http = require('node:http');
 const MAX_FILE_SIZE = 1000;
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'psitransfer-limits-'));
 process.env.PSITRANSFER_UPLOAD_DIR = tmpDir;
+process.env.PSITRANSFER_ADMIN_PASS = 'test-admin-pass';
 process.env.PSITRANSFER_MAX_FILE_SIZE = String(MAX_FILE_SIZE);
 
 const { test, before, after } = require('node:test');
@@ -21,12 +22,17 @@ const PATCH_HEADERS = { ...TUS, 'Content-Type': 'application/offset+octet-stream
 
 let server;
 let port;
+let adminToken = '';
 
 // body: Buffer (sent with Content-Length) or array of Buffers (sent chunked)
 function request(method, pathname, headers = {}, body = null) {
   return new Promise((resolve, reject) => {
+    const finalHeaders = { ...headers };
+    if (adminToken && !finalHeaders.Authorization) {
+      finalHeaders.Authorization = `Bearer ${adminToken}`;
+    }
     const req = http.request(
-      { hostname: '127.0.0.1', port, method, path: pathname, headers, agent: false },
+      { hostname: '127.0.0.1', port, method, path: pathname, headers: finalHeaders, agent: false },
       (res) => {
         const chunks = [];
         res.on('data', (c) => chunks.push(c));
@@ -61,6 +67,10 @@ before(async () => {
   server = http.createServer(app);
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   port = server.address().port;
+  const loginRes = await request('POST', '/api/auth/login', { 'Content-Type': 'application/json' },
+    JSON.stringify({ username: 'admin', password: 'test-admin-pass' }));
+  assert.strictEqual(loginRes.status, 200, loginRes.body.toString());
+  adminToken = JSON.parse(loginRes.body.toString()).token;
 });
 
 after(async () => {
@@ -117,7 +127,7 @@ test('concurrent PATCH on the same upload is rejected', async () => {
   const req = http.request({
     hostname: '127.0.0.1', port, method: 'PATCH', agent: false,
     path: `/files/${ encodeURIComponent(fid) }`,
-    headers: { ...PATCH_HEADERS, 'Upload-Offset': '0' },
+      headers: { ...PATCH_HEADERS, 'Upload-Offset': '0', Authorization: `Bearer ${adminToken}` },
   });
   req.on('error', () => {});
   req.write(Buffer.alloc(10));
@@ -132,7 +142,7 @@ test('aborted PATCH keeps received bytes and can be resumed', async () => {
   const req = http.request({
     hostname: '127.0.0.1', port, method: 'PATCH', agent: false,
     path: `/files/${ encodeURIComponent(fid) }`,
-    headers: { ...PATCH_HEADERS, 'Upload-Offset': '0' },
+      headers: { ...PATCH_HEADERS, 'Upload-Offset': '0', Authorization: `Bearer ${adminToken}` },
   });
   req.on('error', () => {});
   req.write(Buffer.alloc(40, 'a'));

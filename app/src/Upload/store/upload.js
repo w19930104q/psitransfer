@@ -1,5 +1,6 @@
 import * as tus from "tus-js-client";
 import { v4 as uuid } from 'uuid';
+import { authHeaders } from '../../common/auth';
 
 export function humanFileSize(fileSizeInBytes) {
   let i = -1;
@@ -172,7 +173,9 @@ export default {
               type: file._File.type
             },
             headers: {
-              "x-passwd": rootState.config.uploadPass
+              ...authHeaders({
+                "x-passwd": rootState.config.uploadPass || undefined
+              })
             },
             parallelUploads: 1,
             chunkSize: 5000000,
