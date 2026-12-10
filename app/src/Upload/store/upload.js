@@ -36,12 +36,38 @@ function getSid() {
   }
 }
 
+const USER_ID_STORAGE_KEY = 'psitransfer.userId';
+
+function getInitialUserId() {
+  try {
+    const saved = window.localStorage.getItem(USER_ID_STORAGE_KEY);
+    if (saved && saved.trim()) return saved.trim().slice(0, 128);
+  } catch (e) {
+    // localStorage can be unavailable in privacy mode or embedded frames.
+  }
+  return `user-${ randomSid() }`;
+}
+
+function persistUserId(userId) {
+  try {
+    window.localStorage.setItem(USER_ID_STORAGE_KEY, userId);
+  } catch (e) {
+    // The in-memory user id still works for the current page session.
+  }
+}
+
 export default {
   namespaced: true,
 
   state: {
     retention: null,
     password: '',
+    userId: getInitialUserId(),
+    quotaPolicy: {
+      storageLimit: null,
+      retentionLimit: null,
+      usedBytes: 0
+    },
     files: [],
     sid: getSid(),
     uploadURI: (window.PSITRANSFER_UPLOAD_PATH || '/') + 'files',
@@ -77,6 +103,17 @@ export default {
     },
     PASSWORD(state, pwd) {
       state.password = pwd;
+    },
+    USER_ID(state, userId) {
+      state.userId = String(userId || '').trim().slice(0, 128);
+      persistUserId(state.userId);
+    },
+    SET_QUOTA_POLICY(state, policy) {
+      state.quotaPolicy = {
+        storageLimit: policy && policy.storageLimit != null ? Number(policy.storageLimit) : null,
+        retentionLimit: policy && policy.retentionLimit != null ? Number(policy.retentionLimit) : null,
+        usedBytes: policy && Number.isFinite(Number(policy.usedBytes)) ? Number(policy.usedBytes) : 0
+      };
     },
     ADD_FILE(state, file) {
       state.files.splice(0, 0, file);
@@ -167,6 +204,7 @@ export default {
               sid: state.sid,
               retention: state.retention,
               password: state.password,
+              userId: state.userId,
               name: file.name,
               comment: file.comment,
               type: file._File.type

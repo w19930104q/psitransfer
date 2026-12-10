@@ -1,6 +1,7 @@
 import Vue from 'vue';
 import Admin from './Admin.vue';
 import Icon from 'vue-awesome/components/Icon'
+import { httpGet } from './common/util';
 
 function parseDate(str) {
   if(!str) return str;
@@ -27,12 +28,17 @@ Vue.filter('date', function(val, format) {
 
 Vue.component('icon', Icon);
 
-new Vue({
+const app = new Vue({
   el: '#admin',
   data: {
-    baseURI: document.head.getElementsByTagName('base')[0].href
+    baseURI: document.head.getElementsByTagName('base')[0].href,
+    lang: {}
   },
   render: h => h(Admin)
 });
+
+httpGet('lang.json')
+  .then(lang => { app.lang = lang; })
+  .catch(error => console.error('Failed to load admin translations', error));
 
 window.PSITRANSFER_VERSION = PSITRANSFER_VERSION;

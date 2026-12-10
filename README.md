@@ -19,6 +19,7 @@ It's an alternative to paid services like Dropbox, WeTransfer.
 * Resumable up- and downloads ([tus.io](https://tus.io))
 * Set an expire-time for your upload bucket
 * One-time downloads
+* Per-user storage and retention quotas with admin-adjustable limits and visible usage ([docs](docs/user-quotas.md))
 * Download all files as zip/tar.gz archive
 * Modal-style file preview
 * Requires Node >=7.4 or use `--harmony-async-await` flag

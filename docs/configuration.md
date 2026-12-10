@@ -39,6 +39,14 @@ node app.js
 
 > Environment parameters always have the highest priority.
 
+## Per-user storage and retention quotas
+
+PsiTransfer can enforce a storage byte limit and a maximum retention duration per
+user, expose current usage to the uploader, and allow the admin password holder
+to adjust limits from the Admin page or JSON API. See
+[user-quotas.md](user-quotas.md) for identity resolution, environment variables,
+API examples, error codes, and streaming performance notes.
+
 ## SSL
 
 It's recommended to use Nginx for SSL termination, see [nginx-ssl-example.conf](https://github.com/psi-4ward/psitransfer/blob/master/docs/nginx-ssl-example.conf).

@@ -13,6 +13,7 @@
               v-for='(label, seconds) in config.retentions'
               :value="seconds"
               :selected="seconds === retention"
+              :disabled='isRetentionDisabled(seconds)'
             ) {{ $root.lang.retentions[seconds] || label }}
         div
           label(for='password') {{ $root.lang.password }}
@@ -35,10 +36,12 @@
               @keydown.space.prevent='generatePassword()'
             )
               icon(name="key")
+    quota-panel
 </template>
 
 <script type="text/babel">
   import { mapState } from 'vuex';
+  import QuotaPanel from './QuotaPanel.vue';
   import 'vue-awesome/icons/key';
 
   const passGen = {
@@ -70,15 +73,22 @@
 
   export default {
     name: 'Settings',
+    components: { QuotaPanel },
 
     computed: mapState({
       config: 'config',
       disabled: 'disabled',
       retention: state => state.upload.retention,
       password: state => state.upload.password,
+      retentionLimit: state => state.upload.quotaPolicy.retentionLimit,
     }),
 
     methods: {
+      isRetentionDisabled(seconds) {
+        if (seconds === 'one-time' || this.retentionLimit == null) return false;
+        const value = Number(seconds);
+        return Number.isInteger(value) && value > this.retentionLimit;
+      },
       generatePassword() {
         if (this.disabled) return;
         this.$store.commit('upload/PASSWORD', passGen.generate(10));

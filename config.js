@@ -64,6 +64,16 @@ const config = {
   // Limit upload size
   "maxFileSize": null, // Math.pow(2, 30) * 2, // 2GB
   "maxBucketSize": null, // Math.pow(2, 30) * 2, // 10GB
+  // Per-user storage quota in bytes. null means no default limit;
+  // administrators can override each user through /admin/user-quotas.json.
+  "defaultUserStorageLimit": 100 * 1024 ** 3, // 100 GiB
+  // Per-user maximum numeric retention in seconds. null means no default limit.
+  // 4838400 seconds is the longest built-in retention option (8 weeks).
+  "defaultUserRetentionLimit": 4838400,
+  // Set to false to disable quota enforcement while keeping the API available.
+  "userQuotaEnabled": true,
+  // Persistent per-user quota policies, stored inside uploadDir.
+  "userQuotaFile": '.user-quotas.json',
   "plugins": ['file-downloaded-webhook', 'file-uploaded-webhook'],
   // Disable the QR code button for download url sharing, set to true to disable
   "disableQrCode": false,
@@ -80,7 +90,9 @@ let envName;
 for (let k in config) {
   envName = 'PSITRANSFER_' + k.replace(/([A-Z])/g, $1 => "_" + $1).toUpperCase();
   if (process.env[envName]) {
-    if (typeof config[k] === 'number') {
+    if (k === 'userQuotaEnabled') {
+      config[k] = !/^(0|false|no|off)$/i.test(process.env[envName]);
+    } else if (typeof config[k] === 'number') {
       config[k] = parseInt(process.env[envName], 10);
     } else if (Array.isArray(config[k])) {
       config[k] = process.env[envName].split(',');
