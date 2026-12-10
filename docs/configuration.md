@@ -88,3 +88,9 @@ At the time of writing, the POST body will contain a data structure resembling t
    "date": 1589276619415
 }
 ```
+
+## Download statistics and uploader notifications
+
+Per-file download counts, last-download times, uploader token links, the
+`uploaderDownloaded` event, and per-upload `notifyUrl` callbacks are documented
+in [download-statistics.md](download-statistics.md).

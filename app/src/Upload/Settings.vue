@@ -35,6 +35,26 @@
               @keydown.space.prevent='generatePassword()'
             )
               icon(name="key")
+        .form-group
+          .checkbox
+            label
+              input#notifyUploader(
+                type='checkbox'
+                :checked='notifyUploader'
+                @change="$store.commit('upload/NOTIFY_UPLOADER', $event.target.checked)"
+                :disabled='disabled'
+              )
+              | {{ $root.lang.notifyOnDownload }}
+        .form-group(v-if='notifyUploader')
+          label(for='notifyUrl') {{ $root.lang.notifyUrl }}
+          input#notifyUrl.form-control(
+            type='url'
+            :value='notifyUrl'
+            @input="$store.commit('upload/NOTIFY_URL', $event.target.value)"
+            :disabled='disabled'
+            :placeholder="$root.lang.notifyUrlPlaceholder"
+          )
+          p.help-block {{ $root.lang.notifyUrlHint }}
 </template>
 
 <script type="text/babel">
@@ -76,6 +96,8 @@
       disabled: 'disabled',
       retention: state => state.upload.retention,
       password: state => state.upload.password,
+      notifyUploader: state => state.upload.notifyUploader,
+      notifyUrl: state => state.upload.notifyUrl,
     }),
 
     methods: {

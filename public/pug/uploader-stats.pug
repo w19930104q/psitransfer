@@ -1,0 +1,56 @@
+doctype html
+html(lang=lang.langCode || 'en')
+  head
+    include partials/head
+      meta(name='referrer' content='no-referrer')
+  body.uploader-stats(data-token=uploaderToken || '')
+    .container
+      h1
+        svg.fa-icon(role='presentation' viewbox='0 0 1920 1792' style='fill: #0275D8')
+          path(d='M1280 864q0-14-9-23l-352-352q-9-9-23-9t-23 9l-351 351q-10 12-10 24 0 14 9 23t352 352q9 9 23 9t23-9l351-351q10-12 10-24zM1920 1152q0 159-112.5 271.5t-271.5 112.5h-1088q-185 0-316.5-131.5t-131.5-316.5q0-130 70-240t188-165q0-30-2-43 0-212 150-362t362-150q156 0 285.5 87t188.5 231q71-62 166-62 106 0 181 75t83.5 238.5z')
+        |       PsiTransfer
+      hr
+
+      .alert.alert-danger#statsError(role='alert' style='display:none')
+      .alert.alert-success#statsLive(role='status' style='display:none')
+
+      .panel.panel-primary
+        .panel-heading
+          strong#statsTitle Download statistics
+          span.pull-right.text-muted#statsUpdated
+        .panel-body
+          form#tokenForm.form-inline(style='margin-bottom:16px')
+            .form-group
+              label.sr-only(for='tokenInput') Uploader token
+              input#tokenInput.form-control(type='text', autocomplete='off', placeholder='Uploader statistics token', style='min-width:320px')
+            button#tokenSubmit.btn.btn-primary(type='submit') View statistics
+            p.text-muted(style='margin-top:8px') The token was shown on the upload completion page. Keep this link private; it only grants access to your download statistics.
+
+          .row#summaryRow(style='display:none')
+            .col-sm-4
+              .well.well-sm
+                .text-muted Files
+                h3#summaryFiles(style='margin:4px 0 0') 0
+            .col-sm-4
+              .well.well-sm
+                .text-muted Total downloads
+                h3#summaryDownloads(style='margin:4px 0 0') 0
+            .col-sm-4
+              .well.well-sm
+                .text-muted Last download
+                h3#summaryLast(style='margin:4px 0 0;font-size:18px') -
+
+          .table-responsive#tableWrap(style='display:none')
+            table.table.table-striped.table-hover
+              thead
+                tr
+                  th File
+                  th style='width:120px' Downloads
+                  th style='width:220px' Last download
+                  th style='width:120px' Notification
+              tbody#statsRows
+
+      p
+        a.btn.btn-default.btn-sm(href=baseUrl) New upload
+      include partials/footer
+    script(src='assets/uploader-stats.js')

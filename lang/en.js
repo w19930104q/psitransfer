@@ -55,4 +55,10 @@ module.exports = {
     "4838400": "8 Weeks"
   },
   uploadPassword: "Password for uploading",
+  downloadStatistics: "Download statistics",
+  viewDownloadStats: "View download statistics",
+  notifyOnDownload: "Notify me when a file is downloaded",
+  notifyUrl: "Notification webhook URL (optional)",
+  notifyUrlPlaceholder: "https://example.com/psi-transfer/downloaded",
+  notifyUrlHint: "When enabled, PsiTransfer POSTs download details to this URL after a successful download. Leave blank to use the live statistics page only.",
 }

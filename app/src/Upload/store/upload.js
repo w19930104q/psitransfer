@@ -36,12 +36,23 @@ function getSid() {
   }
 }
 
+function getStoredUploaderToken() {
+  try {
+    return window.localStorage.getItem('psitransfer_uploader_token') || '';
+  } catch (e) {
+    return '';
+  }
+}
+
 export default {
   namespaced: true,
 
   state: {
     retention: null,
     password: '',
+    uploaderToken: getStoredUploaderToken(),
+    notifyUploader: false,
+    notifyUrl: '',
     files: [],
     sid: getSid(),
     uploadURI: (window.PSITRANSFER_UPLOAD_PATH || '/') + 'files',
@@ -50,6 +61,11 @@ export default {
   getters: {
     shareUrl: state => {
       return document.head.getElementsByTagName('base')[0].href + state.sid;
+    },
+    uploaderStatsUrl: state => {
+      if (!state.uploaderToken) return '';
+      const base = document.head.getElementsByTagName('base')[0].href;
+      return new URL(`uploader?token=${ encodeURIComponent(state.uploaderToken) }`, base).toString();
     },
     percentUploaded: (state, getters) => {
       return Math.min(
@@ -78,6 +94,15 @@ export default {
     PASSWORD(state, pwd) {
       state.password = pwd;
     },
+    UPLOADER_TOKEN(state, token) {
+      state.uploaderToken = token || '';
+    },
+    NOTIFY_UPLOADER(state, enabled) {
+      state.notifyUploader = Boolean(enabled);
+    },
+    NOTIFY_URL(state, url) {
+      state.notifyUrl = url || '';
+    },
     ADD_FILE(state, file) {
       state.files.splice(0, 0, file);
     },
@@ -92,6 +117,8 @@ export default {
     },
     NEW_SESSION(state) {
       state.password = '';
+      state.notifyUploader = false;
+      state.notifyUrl = '';
       state.files.splice(0, state.files.length);
       state.sid = randomSid();
     },
@@ -169,7 +196,10 @@ export default {
               password: state.password,
               name: file.name,
               comment: file.comment,
-              type: file._File.type
+              type: file._File.type,
+              ...(state.uploaderToken ? { uploaderToken: state.uploaderToken } : {}),
+              ...(state.notifyUploader ? { notifyUploader: 'true' } : {}),
+              ...(state.notifyUrl.trim() ? { notifyUrl: state.notifyUrl.trim() } : {})
             },
             headers: {
               "x-passwd": rootState.config.uploadPass
@@ -186,6 +216,21 @@ export default {
                 && res.getStatus() === 201
               ) {
                 file._uploadUrl = res.getHeader('location');
+                const responseToken = (typeof res.getHeader === 'function'
+                  && (res.getHeader('x-uploader-token') || res.getHeader('X-Uploader-Token')
+                    || res.getHeader('x-owner-token') || res.getHeader('X-Owner-Token')))
+                  || (res._xhr && typeof res._xhr.getResponseHeader === 'function'
+                    && (res._xhr.getResponseHeader('X-Uploader-Token')
+                      || res._xhr.getResponseHeader('X-Owner-Token')));
+                if (responseToken) {
+                  commit('UPLOADER_TOKEN', responseToken);
+                  try {
+                    window.localStorage.setItem('psitransfer_uploader_token', responseToken);
+                  } catch (e) {
+                    // Storage can be unavailable in private mode; the link in
+                    // the success panel still works for this page session.
+                  }
+                }
               }
             },
             onError(error) {

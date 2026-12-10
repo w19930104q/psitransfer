@@ -54,4 +54,10 @@ module.exports = {
     "2419200": "1 月",
     "4838400": "8 周"
   },
+  downloadStatistics: "下载统计",
+  viewDownloadStats: "查看下载统计",
+  notifyOnDownload: "文件被下载时通知我",
+  notifyUrl: "通知回调地址（可选）",
+  notifyUrlPlaceholder: "https://example.com/psi-transfer/downloaded",
+  notifyUrlHint: "开启后，文件成功下载时，PsiTransfer 会向该地址 POST 下载详情；留空则仅在上传者统计页实时显示。",
 }

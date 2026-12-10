@@ -26,6 +26,7 @@ It's an alternative to paid services like Dropbox, WeTransfer.
 * `/admin` Page lists bucket information, [Screenshot](https://raw.githubusercontent.com/psi-4ward/psitransfer/master/docs/PsiTransfer-Admin.png) (_disabled until you set `adminPass` config value_)
 * Lightweight [Vue](https://vuejs.org) based frontend apps. Gzipped (on by default) less than 100k
 * Explicit named bucket IDs with query param `sid=<myBucketID>`
+* Per-file download counts and last-download times, with a private uploader statistics link and optional download callbacks ([docs](docs/download-statistics.md))
 
 **See the blog posts about PsiTransfer: https://psi.cx/tags/PsiTransfer/ and checkout the
 [Documentation](https://github.com/psi-4ward/psitransfer/tree/master/docs)**
@@ -86,6 +87,9 @@ You can:
   See `config.dev.js`
 * Define environment Variables like `PSITRANSFER_UPLOAD_DIR` to set the upload directory
 * To secure your PsiTransfer if exposed to the internet from unwanted, non authorized uploads use the `PSITRANSFER_UPLOAD_PASS` environment variable
+
+Download statistics, uploader tokens, and optional download notifications are
+described in [docs/download-statistics.md](docs/download-statistics.md).
 
 ### Customization
 

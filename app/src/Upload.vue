@@ -59,6 +59,12 @@
           span.title {{ $root.lang.downloadLink }}:
           |
           a(:href='shareUrl') {{ shareUrl }}
+        div.share-link(v-if='uploaderToken')
+          span.title {{ $root.lang.downloadStatistics }}:
+          |
+          a(:href='uploaderStatsUrl' target='_blank' rel='noopener')
+            icon.fa-fw(name="chart-bar")
+            | {{ $root.lang.viewDownloadStats }}
       .row.overall-process(v-show="state === 'uploading'")
         .col-xs-12
           icon.pull-left(name="spinner", scale="2", spin="", style="margin-right: 10px")
@@ -95,6 +101,7 @@
   import 'vue-awesome/icons/envelope';
   import 'vue-awesome/icons/qrcode';
   import 'vue-awesome/icons/exclamation-triangle';
+  import 'vue-awesome/icons/chart-bar';
   import { humanFileSize } from "./Upload/store/upload";
 
 
@@ -116,9 +123,9 @@
     computed: {
       ...mapState(['state']),
       ...mapState('config', ['uploadPassRequired', 'uploadPass', 'requireBucketPassword', 'disableQrCode']),
-      ...mapState('upload', ['sid', 'files', 'password']),
+      ...mapState('upload', ['sid', 'files', 'password', 'uploaderToken']),
       ...mapGetters(['error', 'disabled']),
-      ...mapGetters('upload', ['percentUploaded', 'shareUrl', 'bucketSize', 'bytesUploaded']),
+      ...mapGetters('upload', ['percentUploaded', 'shareUrl', 'uploaderStatsUrl', 'bucketSize', 'bytesUploaded']),
       mailLnk: function() {
         return this.$store.state.config
           && this.$store.state.config.mailTemplate

@@ -59,12 +59,19 @@ const config = {
   // for more info, see the webhooks section of docs/configuration.md
   "fileDownloadedWebhook": null,
   "fileUploadedWebhook": null,
+  // Optional server-wide callback for uploader download notifications.
+  // Per-upload notifyUrl metadata is also accepted when the uploader opts in.
+  "uploaderNotificationWebhook": null,
+  // Optional SMTP transport used by plugins/uploader-download-notifications.js
+  // when an upload stores mailOpts and nodemailer is installed/configured.
+  "mailer": false,
+  "mailFrom": false,
   // Fallback language
   "defaultLanguage": "en",
   // Limit upload size
   "maxFileSize": null, // Math.pow(2, 30) * 2, // 2GB
   "maxBucketSize": null, // Math.pow(2, 30) * 2, // 10GB
-  "plugins": ['file-downloaded-webhook', 'file-uploaded-webhook'],
+  "plugins": ['file-downloaded-webhook', 'file-uploaded-webhook', 'uploader-download-notifications'],
   // Disable the QR code button for download url sharing, set to true to disable
   "disableQrCode": false,
 };
