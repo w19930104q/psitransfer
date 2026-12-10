@@ -35,6 +35,17 @@
               @keydown.space.prevent='generatePassword()'
             )
               icon(name="key")
+        .form-group
+          label(for='downloadLimit') {{ $root.lang.downloadLimit }}
+          input#downloadLimit.form-control(
+            type='number'
+            min='1'
+            step='1'
+            :value='downloadLimit'
+            @input="$store.commit('upload/DOWNLOAD_LIMIT', $event.target.value)"
+            :disabled='disabled'
+            :placeholder="$root.lang.unlimited"
+          )
 </template>
 
 <script type="text/babel">
@@ -76,6 +87,7 @@
       disabled: 'disabled',
       retention: state => state.upload.retention,
       password: state => state.upload.password,
+      downloadLimit: state => state.upload.downloadLimit,
     }),
 
     methods: {

@@ -20,6 +20,8 @@
     .panel.panel-primary(v-if='!needsPassword && !loading')
       .panel-heading
         strong {{ $root.lang.files }}
+        span.downloads-remaining(v-if="downloadLimit !== null")
+          |  ({{ Math.max(0, downloadLimit - downloadCount) }} {{ $root.lang.downloadsRemaining }})
         div.pull-right.btn-group.btn-download-archive(v-if="downloadsAvailable")
           a.btn.btn-sm.btn-default(
             @click="downloadAll('zip')"
@@ -117,6 +119,8 @@
         content: '',
         error: '',
         config: {},
+        downloadLimit: null,
+        downloadCount: 0,
         archiveToken: '',
         preview: false
       }
@@ -198,6 +202,8 @@
             try {
               const data = JSON.parse(xhr.responseText);
               this.config = data.config;
+              this.downloadLimit = data.downloadLimit;
+              this.downloadCount = data.downloadCount || 0;
               this.archiveToken = data.archiveToken || '';
               this.files = data.items.map(f => {
                 return Object.assign(f, {
@@ -217,6 +223,9 @@
             } else {
               this.needsPassword = true;
             }
+            this.loading = false;
+          } else if (xhr.status === 410) {
+            this.error = this.$root.lang.downloadLimitReached;
             this.loading = false;
           } else {
             this.error = `${ xhr.status } ${ xhr.statusText }: ${ xhr.responseText }`;

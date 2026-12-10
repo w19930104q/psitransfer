@@ -25,6 +25,7 @@
             th SID
             th Created
             th Downloaded
+            th Downloads
             th Expire
             th Size
         template(v-for="(bucket, sid) in db")
@@ -38,10 +39,21 @@
                 template(v-if="sum[sid].lastDownload") {{ sum[sid].lastDownload | date}}
                 template(v-else="") -
               td
+                template(v-if="stats[sid]")
+                  | {{ stats[sid].count }}
+                  template(v-if="stats[sid].limit !== null") /{{ stats[sid].limit }}
+                  span.text-danger(v-if="stats[sid].exhausted", title="Download limit reached")  (!)
+                template(v-else="") -
+              td
                 template(v-if="typeof sum[sid].firstExpire === 'number'") {{ sum[sid].firstExpire | date }}
                 template(v-else)  {{ sum[sid].firstExpire }}
               td.text-right {{ humanFileSize(sum[sid].size) }}
           tbody.expanded(v-if="expand === sid")
+            tr
+              td(colspan="6")
+                button.btn.btn-xs.btn-default(@click="resetCount(sid)") Reset counter
+                |
+                button.btn.btn-xs.btn-default(@click="editLimit(sid)") Edit limit
             template(v-for="file in bucket")
               tr.file
                 td {{ file.metadata.name }}
@@ -52,10 +64,10 @@
                 td
                   template(v-if="typeof file.expireDate === 'number'") {{ file.expireDate | date }}
                   template(v-else) {{ file.expireDate }}
-                td.text-right {{ humanFileSize(file.size) }}
+                td.text-right(colspan="2") {{ humanFileSize(file.size) }}
         tfoot
           tr
-            td(colspan="3")
+            td(colspan="4")
             td.text-right(colspan="2") Sum: {{ humanFileSize(sizeSum) }}
 
 </template>
@@ -74,6 +86,7 @@
     data () {
       return {
         db: {},
+        stats: {},
         sum: {},
         loggedIn: false,
         password: '',
@@ -103,6 +116,7 @@
               this.error = '';
               this.passwordWrong = false;
               this.expandDb();
+              this.fetchStats();
             }
             catch(e) {
               this.error = e.toString();
@@ -113,6 +127,54 @@
           }
         };
         xhr.send();
+      },
+
+      fetchStats() {
+        const xhr = new XMLHttpRequest();
+        xhr.open('GET', 'admin/share-stats.json');
+        xhr.setRequestHeader("x-passwd", this.password);
+        xhr.onload = () => {
+          if(xhr.status === 200) {
+            try {
+              this.stats = JSON.parse(xhr.responseText);
+            }
+            catch(e) {
+              this.error = e.toString();
+            }
+          }
+        };
+        xhr.send();
+      },
+
+      resetCount(sid) {
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', `admin/share/${sid}/reset`);
+        xhr.setRequestHeader("x-passwd", this.password);
+        xhr.onload = () => {
+          if(xhr.status === 200) this.fetchStats();
+          else this.error = `${xhr.status} ${xhr.statusText}: ${xhr.responseText}`;
+        };
+        xhr.send();
+      },
+
+      editLimit(sid) {
+        const current = this.stats[sid] ? this.stats[sid].limit : null;
+        const input = prompt('Download limit (empty = unlimited)', current === null ? '' : current);
+        if(input === null) return;
+        const limit = input.trim() === '' ? null : parseInt(input, 10);
+        if(limit !== null && (!Number.isInteger(limit) || limit <= 0)) {
+          this.error = 'Invalid download limit';
+          return;
+        }
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', `admin/share/${sid}/limit`);
+        xhr.setRequestHeader("x-passwd", this.password);
+        xhr.setRequestHeader("Content-Type", "application/json");
+        xhr.onload = () => {
+          if(xhr.status === 200) this.fetchStats();
+          else this.error = `${xhr.status} ${xhr.statusText}: ${xhr.responseText}`;
+        };
+        xhr.send(JSON.stringify({ limit }));
       },
 
       expandDb() {
